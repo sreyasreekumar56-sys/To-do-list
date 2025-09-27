@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>To-Do List with Notifications</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 30px;
+    }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin: 6px 0;
+      font-size: 16px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+    button {
+      background: #28a745;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #218838;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 15px;
+    }
+    li {
+      background: #e9ecef;
+      margin: 8px 0;
+      padding: 12px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .delete {
+      color: red;
+      font-weight: bold;
+      cursor: pointer;
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>To-Do List with Notifications 🔔</h1>
+    <input type="text" id="task" placeholder="Enter task">
+    <input type="datetime-local" id="dueTime">
+    <button onclick="addTask()">Add Task</button>
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    const tasks = [];
+
+    // Request Notification Permission
+    if ("Notification" in window && Notification.permission !== "granted") {
+      Notification.requestPermission();
+    }
+
+    function addTask() {
+      const taskInput = document.getElementById("task");
+      const dueInput = document.getElementById("dueTime");
+
+      const taskText = taskInput.value.trim();
+      const dueTime = new Date(dueInput.value);
+
+      if (!taskText || isNaN(dueTime.getTime())) {
+        alert("⚠️ Please enter a valid task and due time.");
+        return;
+      }
+
+      const now = new Date();
+      if (dueTime <= now) {
+        alert("⚠️ Please select a future time.");
+        return;
+      }
+
+      const task = { text: taskText, due: dueTime };
+      tasks.push(task);
+      renderTasks();
+      scheduleNotification(task);
+
+      taskInput.value = "";
+      dueInput.value = "";
+    }
+
+    function renderTasks() {
+      const list = document.getElementById("taskList");
+      list.innerHTML = "";
+
+      tasks.forEach((task, index) => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          ${task.text} (Due: ${task.due.toLocaleString()})
+          <span class="delete" onclick="deleteTask(${index})">&times;</span>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    function deleteTask(index) {
+      clearTimeout(tasks[index].timerId);
+      tasks.splice(index, 1);
+      renderTasks();
+    }
+
+    function scheduleNotification(task) {
+      const now = new Date();
+      const delay = task.due.getTime() - now.getTime();
+
+      task.timerId = setTimeout(() => {
+        if (Notification.permission === "granted") {
+          new Notification("Task Reminder", {
+            body: task.text,
+            icon: "https://cdn-icons-png.flaticon.com/512/753/753345.png"
+          });
+        }
+      }, delay);
+    }
+  </script>
+</body>
+</html>
